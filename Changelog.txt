@@ -11,7 +11,7 @@ Added:
 
 Changed:
 - The order of localization
-- Changelog layout
+- A lot of things in changelog
 
 Fixed:
 - SCP-005 Note document not appearing when used
