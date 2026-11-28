@@ -5676,7 +5676,7 @@ Function FillRoom(r.Rooms)
 			; Big door to hangar
 			r\RoomDoors[0] = CreateDoor(r\zone, r\x - 2336.0 * RoomScale, r\y - 448.0 * RoomScale, r\z - 384.0 * RoomScale, 270, r, False, True, 3)
 			r\RoomDoors[0]\AutoClose = False
-			PositionEntity r\RoomDoors[0]\buttons[0], r\x - 2040.0 * RoomScale, r\y - 240.0 * RoomScale, r\z + 868.0 * RoomScale, True
+			PositionEntity r\RoomDoors[0]\buttons[0], r\x - 2040.0 * RoomScale, r\y - 240.0 * RoomScale, r\z + 864.0 * RoomScale, True
 			FreeEntity r\RoomDoors[0]\buttons[1] : r\RoomDoors[0]\buttons[1] = 0
 			
 			; Door to window
@@ -5691,6 +5691,15 @@ Function FillRoom(r.Rooms)
 			
 			; Door to big door to chamber
 			CreateDoor(r\zone, r\x - 2128.0 * RoomScale, r\y - 448.0 * RoomScale, r\z - 384.0 * RoomScale, 270, r)
+			
+			; (Big) Airlock door
+			r\RoomDoors[1] = CreateDoor(r\zone, r\x - 3552.0 * RoomScale, r\y - 448.0 * RoomScale, r\z - 384.0 * RoomScale, 270, r, False, True)
+			r\RoomDoors[1]\AutoClose = False
+			FreeEntity r\RoomDoors[1]\buttons[0] : r\RoomDoors[1]\buttons[0] = 0
+			FreeEntity r\RoomDoors[1]\buttons[1] : r\RoomDoors[1]\buttons[1] = 0
+			
+			r\Objects[0] = CreatePivot(r\obj)
+			PositionEntity r\Objects[0], r\x - 2944.0 * RoomScale, r\y, r\z - 384.0 * RoomScale, True
 			
 			;Keycard
 			it = CreateItem("key4", r\x - 1792.0 * RoomScale, r\y - 288.0 * RoomScale, r\z + 816.0 * RoomScale)

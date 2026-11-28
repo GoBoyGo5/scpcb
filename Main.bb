@@ -1,9 +1,12 @@
-Const VersionNumber$ = "0.0.5"
+Const VersionNumber$ = "1.3.12.8"
 ;Only change this if the version given isn't working with the current build version - ENDSHN
-Const CompatibleNumber$ = "0.0.5"
+Const CompatibleNumber$ = "1.3.12.7.1"
+
+;Mod version
+Const ModVersionNumber$ = "0.0.5"
 
 InitErrorMsgs(11, True)
-SetErrorMsg(0, "An error occured in SCP - Containment Breach v" + VersionNumber)
+SetErrorMsg(0, "An error occured in SCP - Containment Breach v" + VersionNumber + ": Mod v" + ModVersionNumber)
 SetErrorMsg(1, "Please send us the generated minidump along with a screenshot of this window!")
 SetErrorMsg(2, "---------------------------------------------------")
 SetErrorMsg(3, "OS: " + SystemProperty("os") + " " + (32 + (GetEnv("ProgramFiles(X86)") <> 0) * 32) + " Bit (Build: " + SystemProperty("osbuild") + ")")
@@ -371,7 +374,7 @@ Global GameSaved%
 
 Global CanSave% = True
 
-AppTitle "SCP - Containment Breach v"+VersionNumber
+AppTitle "SCP - Containment Breach v" + VersionNumber + ": Mod v" + ModVersionNumber
 
 PlayStartupVideos()
 
@@ -1344,14 +1347,14 @@ Function CreateDoor.Doors(lvl, x#, y#, z#, angle#, room.Rooms, dopen% = False,  
 End Function
 
 Function CreateButton(x#,y#,z#, pitch#,yaw#,roll#=0)
-	Local obj = CopyEntity(ButtonOBJ)	
+	Local obj = CopyEntity(ButtonOBJ)
 	
 	ScaleEntity(obj, 0.03, 0.03, 0.03)
 	
 	PositionEntity obj, x,y,z
 	RotateEntity obj, pitch,yaw,roll
 	
-	EntityPickMode(obj, 2)	
+	EntityPickMode(obj, 2)
 	
 	Return obj
 End Function
@@ -1656,10 +1659,10 @@ Function UseDoor(d.Doors, showmsg%=True, playsfx%=True)
             Default
               Msg = I_Loc\MessageButton_DnaSelf
 				  End Select
-				EndIf				
+				EndIf
 				MsgTimer = 70 * 10
 			EndIf
-			Return			
+			Return
 		EndIf
 	Else
 		If d\locked Then
@@ -1752,6 +1755,19 @@ Function UseDoor(d.Doors, showmsg%=True, playsfx%=True)
 	
 End Function
 
+Function UseDoor2(d.Doors, state%)
+	If d = Null Then Return
+	If d\open = state Then Return
+	
+	Local keycard% = d\KeyCard
+	Local locked% = d\locked
+	
+	d\KeyCard = 0
+	d\locked = False
+	UseDoor(d, False)
+	d\KeyCard = keycard
+	d\locked = locked
+End Function
 
 Global KeyCardMsgCooldown% = 0
 Function ActivateKeyCardMsgCooldown()

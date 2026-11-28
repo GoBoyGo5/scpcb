@@ -8703,11 +8703,70 @@ Function UpdateEvents()
 					EndIf
 				EndIf
 			Case "room2hangar"
+				;e\EventState  = which side the player came from/which area is he in (0=outside, 1=in hangar)
+				;e\EventState2 = 0=idle, 1=alarm, 2=close door, 3=vent sound, 4=open door/wait for player to exit triggerbox
 				If PlayerRoom=e\room Then
-					; Big door to 002 open
-					If e\room\RoomDoors[0]\open Then
-						GiveAchievement(Achv002)
-						ShouldPlay = 27
+				
+					If e\Sound = 0 Then LoadEventSound(e,"SFX\Ambient\Room ambience\ventilation.ogg")
+					
+					If e\room\RoomDoors[0] <> Null And e\room\RoomDoors[1] <> Null And e\room\Objects[0] <> 0 And e\Sound <> 0 Then
+					
+						CurrTrigger = CheckTriggers(PlayerRoom, EntityX(Collider), EntityY(Collider), EntityZ(Collider))
+						
+						If e\EventState2 >= 1 And e\EventState <= 3 And CurrTrigger <> "trig_airlock" Then
+							If EntityDistance(Collider, e\room\RoomDoors[0]\obj) < EntityDistance(Collider, e\room\RoomDoors[1]\obj) Then
+								UseDoor2(e\room\RoomDoors[0], True)
+							Else
+								UseDoor2(e\room\RoomDoors[1], True)
+							EndIf
+							
+							e\EventState2 = 0
+						EndIf
+						
+						Select e\EventState2
+							Case 0 ;idle
+								If CurrTrigger = "trig_airlock" Then
+									If e\room\RoomDoors[0]\open And (Not e\room\RoomDoors[1]\open) Then
+										e\EventState = 0
+									ElseIf e\room\RoomDoors[1]\open And (Not e\room\RoomDoors[0]\open) Then
+										e\EventState = 1
+									EndIf
+									
+									e\SoundCHN = PlaySound_Strict(AlarmSFX(4))
+									e\EventState2 = 1
+								EndIf
+							Case 1
+								If Not ChannelPlaying(e\SoundCHN) Then
+									UseDoor2(e\room\RoomDoors[0], False)
+									UseDoor2(e\room\RoomDoors[1], False)
+									e\EventState2 = 2
+								EndIf
+							Case 2
+								If (Not e\room\RoomDoors[0]\open) And (Not e\room\RoomDoors[1]\open) And e\room\RoomDoors[0]\openstate <= 0 And e\room\RoomDoors[1]\openstate <= 0 Then
+									e\SoundCHN2 = PlaySound2(e\Sound, Camera, e\room\Objects[0])
+									e\EventState2 = 3
+								EndIf
+							Case 3
+								If Not ChannelPlaying(e\SoundCHN2) Then
+									If e\EventState = 0 Then
+										UseDoor2(e\room\RoomDoors[1], True)
+									ElseIf e\EventState = 1
+										UseDoor2(e\room\RoomDoors[0], True)
+									EndIf
+									
+									e\EventState = 1 - e\EventState
+									e\EventState2 = 4
+								EndIf
+							Case 4
+								If CurrTrigger <> "trig_airlock" Then
+									e\EventState2 = 0
+								EndIf
+						End Select
+						
+						If e\EventState = 1 Then
+							GiveAchievement(Achv002)
+							ShouldPlay = 27
+						EndIf
 					EndIf
 				EndIf
 			;[Block End]

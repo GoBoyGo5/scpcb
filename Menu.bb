@@ -1456,7 +1456,7 @@ Function UpdateMainMenu()
 
 	Color 255,255,255
 	SetFont ConsoleFont
-	Text 20,GraphicHeight-30,"v"+VersionNumber
+	Text 20,GraphicHeight-30,"v"+ModVersionNumber+" ("+VersionNumber+")"
 	
 	;DrawTiledImageRect(MenuBack, 985 * MenuScale, 860 * MenuScale, 200 * MenuScale, 20 * MenuScale, 1200 * MenuScale, 866 * MenuScale, 300, 20 * MenuScale)
 	
