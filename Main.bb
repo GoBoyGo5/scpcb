@@ -4201,7 +4201,7 @@ Function DrawGUI()
 									If (ChannelPlaying(e\SoundCHN)) Then
 										StopChannel(e\SoundCHN)
 									EndIf
-									e\ s PlaySound_Strict(e\Sound)
+									e\SoundCHN = PlaySound_Strict(e\Sound)
 								EndIf
 							EndIf
 						Else
