@@ -14,7 +14,7 @@ Changed:
 - Changelog layout
 
 Fixed:
-- SCP-005 Note not appearing
+- SCP-005 Note document not appearing when used
 
 ----------------------------------------------------------------------------------
 
