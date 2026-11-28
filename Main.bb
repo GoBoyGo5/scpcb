@@ -1654,10 +1654,10 @@ Function UseDoor(d.Doors, showmsg%=True, playsfx%=True)
 				Else
 					PlaySound_Strict ScannerSFX2
 					Select temp
-            Case 7
-              Msg = I_Loc\MessageButton_005DnaFail
-            Default
-              Msg = I_Loc\MessageButton_DnaSelf
+            					Case 7
+              						Msg = I_Loc\MessageButton_005DnaFail
+            					Default
+              						Msg = I_Loc\MessageButton_DnaSelf
 				  End Select
 				EndIf
 				MsgTimer = 70 * 10
