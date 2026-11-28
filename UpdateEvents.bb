@@ -8769,7 +8769,7 @@ Function UpdateEvents()
 						EndIf
 					EndIf
 				EndIf
-			;[Block End]
+			;[End Block]
 		End Select
 	Next
 	

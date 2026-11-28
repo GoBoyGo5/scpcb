@@ -3188,8 +3188,6 @@ Function DrawEnding()
 		;EndIf
 		
 		If EndingScreen = 0 Then
-			KillSounds()
-		
 			SubBox\screenTop = GraphicHeight * 0.9
 			RecalculateSubtitleBoxTarget()
 
@@ -4203,7 +4201,7 @@ Function DrawGUI()
 									If (ChannelPlaying(e\SoundCHN)) Then
 										StopChannel(e\SoundCHN)
 									EndIf
-									e\SoundCHN = PlaySound_Strict(e\Sound)
+									e\ s PlaySound_Strict(e\Sound)
 								EndIf
 							EndIf
 						Else
@@ -9017,8 +9015,8 @@ Function PlaySound2%(SoundHandle%, cam%, entity%, range# = 10, volume# = 1.0, us
 		s\Range = range
 		s\Volume = volume
 		s\UseSFXVolume = useSFXVolume
-		UpdateFireAndForgetSounds(s)
 		soundchn = s\Chn
+		UpdateFireAndForgetSounds(s)
 	EndIf
 	
 	Return soundchn
