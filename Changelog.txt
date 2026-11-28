@@ -10,7 +10,6 @@ Added:
 - a secret achievement
 
 Changed:
-- The order of localization
 - A lot of things in changelog
 
 Fixed:
@@ -21,7 +20,7 @@ Fixed:
 v0.0.4
 
 Changed:
-- SCP-914 outputs for SCP-005, Omni keycard
+- SCP-914 outputs for SCP-005 & Omni keycard
 
 Added:
 - Placeholder SCP-004 keys
@@ -46,14 +45,14 @@ Added:
 - SCP-005 Note
 
 Changed:
-- Replaced room005 with room2scps3
+- Replaced room005 with room2scps3 (thx helena!)
 
 ----------------------------------------------------------------------------------
 
 v0.0.1
 
 Changed:
-- Replaced placeholder SCP-005 textures
+- Replaced placeholder SCP-005 assets
 
 Added:
 - Containment chamber for SCP-005
