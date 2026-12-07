@@ -6798,7 +6798,7 @@ Function UpdateSecurityCams()
 						EndIf
 					Else
 						If sc\InSight Then
-							If (Wearing714) Or (WearingHazmat=3) Or (WearingGasMask=3) Then
+							If (Wearing714<>0) Lor (WearingHazmat=3) Lor (WearingGasMask=3) Then
 								EntityTexture(sc\ScrOverlay, MonitorTexture)
 							EndIf
 						EndIf
@@ -8852,13 +8852,12 @@ Function IsInRoom%(r.Rooms, x#, z#)
 	Return x > MinX And x < MaxX And z > MinZ And z < MaxZ
 End Function
 
-
-
-
-
-
-
-
+Function FindRoom.Rooms(name$)
+	For r.Rooms = Each Rooms
+		If r\RoomTemplate\Name$ = name Then Return r
+	Next
+	Return Null
+End Function
 
 ;~IDEal Editor Parameters:
 ;~F#2#A#35#102#111#118#11F#126#13F#147#14F#143E#145F

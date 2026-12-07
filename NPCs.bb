@@ -1781,7 +1781,6 @@ Function UpdateNPCs()
 																CameraShake = 2.0
 															Else
 																RemoveItem(Inventory(i))
-																WearingHazmat = False
 															EndIf
 															Exit
 														EndIf
@@ -1795,7 +1794,11 @@ Function UpdateNPCs()
 												n\SoundChn2 = PlaySound2(LoadTempSound("SFX\SCP\049\714Equipped.ogg"),Camera,n\obj)
 												n\PrevState=3
 											ElseIf BlurTimer => 500
-												Wearing714=False
+												For i = 0 To MaxItemAmount-1
+													If Inventory(i)<>Null And Inventory(i)\Picked = 2 And Inventory(i)\itemtemplate\name = "scp714" Then
+														RemoveItem(Inventory(i))
+													EndIf
+												Next
 											EndIf
 										Else
 											CurrCameraZoom = 20.0
@@ -5506,6 +5509,15 @@ Function UpdateMTFUnit(n.NPCs)
 									Exit
 								EndIf
 							Next
+							If Curr173\Idle = 3 Then
+								r = FindRoom("start")
+								If r <> Null And r\RoomDoors[1]\open Then
+									TFormPoint(4736, 0, 1692, r\obj, 0)
+									If Distance(TFormedX(),TFormedZ(),EntityX(n\Collider),EntityZ(n\Collider)) > 4.0
+										UseDoor(r\RoomDoors[1],False)
+									EndIf
+								EndIf
+							EndIf
 						Else
 							Local tmp = False
 							If EntityDistance(n\Collider,Curr173\Collider)>4.0
@@ -5517,30 +5529,18 @@ Function UpdateMTFUnit(n.NPCs)
 							If (Not tmp)
 								For r = Each Rooms
 									If r\RoomTemplate\Name$ = "start"
-										Local foundChamber% = False
-										Local pvt% = CreatePivot()
-										PositionEntity pvt%,EntityX(r\obj,True)+4736*RoomScale,0.5,EntityZ(r\obj,True)+1692*RoomScale
+										TFormPoint(4736, 0, 1692, r\obj, 0)
 										
-										If Distance(EntityX(pvt%),EntityZ(pvt%),EntityX(n\Collider),EntityZ(n\Collider))<3.5
-											foundChamber% = True
-											DebugLog Distance(EntityX(pvt%),EntityZ(pvt%),EntityX(n\Collider),EntityZ(n\Collider))
-										EndIf
-										
-										If Curr173\Idle = 3 And Distance(EntityX(pvt%),EntityZ(pvt%),EntityX(n\Collider),EntityZ(n\Collider)) > 4.0
-											If r\RoomDoors[1]\open = True Then UseDoor(r\RoomDoors[1],False)
-										EndIf
-										
-										FreeEntity pvt%
-										
-										If Distance(EntityX(n\Collider),EntityZ(n\Collider),EntityX(r\obj,True)+4736*RoomScale,EntityZ(r\obj,True)+1692*RoomScale)>1.6 And (Not foundChamber)
-											x = EntityX(r\obj,True)+4736*RoomScale
+										Local chamberDist# = Distance(TFormedX(),TFormedZ(),EntityX(n\Collider),EntityZ(n\Collider))
+										If chamberDist > 3.5
+											x = TFormedX()
 											y = 0.1
-											z = EntityZ(r\obj,True)+1692*RoomScale
+											z = TFormedZ()
 											DebugLog "Move to 173's chamber"
 											Exit
-										ElseIf Distance(EntityX(n\Collider),EntityZ(n\Collider),EntityX(r\obj,True)+4736*RoomScale,EntityZ(r\obj,True)+1692*RoomScale)>1.6 And foundChamber
-											n\PathX = EntityX(r\obj,True)+4736*RoomScale
-											n\PathZ = EntityZ(r\obj,True)+1692*RoomScale
+										ElseIf chamberDist > 1.6
+											n\PathX = TFormedX()
+											n\PathZ = TFormedZ()
 											DebugLog "Move inside 173's chamber"
 											Exit
 										Else
