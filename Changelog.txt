@@ -1,4 +1,4 @@
-﻿v0.0.5
+﻿v0.0.4.2
 
 Removed:
 - Redundant check for SCP-005 on scanners
@@ -7,17 +7,18 @@ Removed:
 Added:
 - More details to credits
 - SCP-002
-- a secret achievement
+- Secret achievement
 
 Changed:
 - A lot of things in changelog
 
 Fixed:
-- SCP-005 Note document not appearing when used
+- SCP-005 Note document not displayed when used
+- SCP-005 Note facing wrong direction
 
 ----------------------------------------------------------------------------------
 
-v0.0.4
+v0.0.4.1
 
 Changed:
 - SCP-914 outputs for SCP-005 & Omni keycard
@@ -31,8 +32,10 @@ v0.0.3
 
 Added:
 - 'indev' folder
-- SCP-005 now can open all doors in room860
 - Credits.txt and Changelog.txt
+
+Fixed:
+- SCP-005 now can open all doors in room860
 
 Changed:
 - room2scps3 room spawn chance
@@ -43,6 +46,7 @@ v0.0.2
 
 Added:
 - SCP-005 Note
+- SCP-005 now can open the forest door in room860
 
 Changed:
 - Replaced room005 with room2scps3 (thx helena!)

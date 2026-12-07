@@ -3,7 +3,7 @@ Const VersionNumber$ = "1.3.12.8"
 Const CompatibleNumber$ = "1.3.12.7.1"
 
 ;Mod version
-Const ModVersionNumber$ = "0.0.5"
+Const ModVersionNumber$ = "0.0.4.2"
 
 InitErrorMsgs(11, True)
 SetErrorMsg(0, "An error occured in SCP - Containment Breach v" + VersionNumber + ": Mod v" + ModVersionNumber)
