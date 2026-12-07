@@ -1456,7 +1456,6 @@ Function UpdateMainMenu()
 
 	Color 255,255,255
 	SetFont ConsoleFont
-	
 	Text 20, GraphicHeight - 60, "CPP - " + VersionNumber
 	Text 20, GraphicHeight - 30, "Mod - " + ModVersionNumber + " - " + ModBuildNumber
 	
