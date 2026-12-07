@@ -1,4 +1,4 @@
-﻿v0.0.4.2
+﻿v0.0.5
 
 Removed:
 - Redundant check for SCP-005 on scanners
@@ -18,7 +18,7 @@ Fixed:
 
 ----------------------------------------------------------------------------------
 
-v0.0.4.1
+v0.0.4
 
 Changed:
 - SCP-914 outputs for SCP-005 & Omni keycard

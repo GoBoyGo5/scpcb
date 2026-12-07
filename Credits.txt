@@ -38,5 +38,5 @@ author unknown
 author unknown
 
 /
-	This software was made with BlitzX3D IDE :)
-
+	This software was made with BlitzX3D IDE
+	

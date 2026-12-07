@@ -3,10 +3,11 @@ Const VersionNumber$ = "1.3.12.8"
 Const CompatibleNumber$ = "1.3.12.7.1"
 
 ;Mod version
-Const ModVersionNumber$ = "0.0.4.2"
+Const ModVersionNumber$ = "0.0.5"
+Const ModBuildNumber$ = "dev.30"
 
 InitErrorMsgs(11, True)
-SetErrorMsg(0, "An error occured in SCP - Containment Breach v" + VersionNumber + ": Mod v" + ModVersionNumber)
+SetErrorMsg(0, "An error occured in SCP - Containment Breach v" + VersionNumber + ": Mod v" + ModVersionNumber + " " + ModBuildNumber)
 SetErrorMsg(1, "Please send us the generated minidump along with a screenshot of this window!")
 SetErrorMsg(2, "---------------------------------------------------")
 SetErrorMsg(3, "OS: " + SystemProperty("os") + " " + (32 + (GetEnv("ProgramFiles(X86)") <> 0) * 32) + " Bit (Build: " + SystemProperty("osbuild") + ")")
@@ -374,7 +375,7 @@ Global GameSaved%
 
 Global CanSave% = True
 
-AppTitle "SCP - Containment Breach v" + VersionNumber + ": Mod v" + ModVersionNumber
+AppTitle "SCP - Containment Breach v" + VersionNumber + ": Mod v" + ModVersionNumber + " " + ModBuildNumber
 
 PlayStartupVideos()
 
