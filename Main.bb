@@ -4,7 +4,7 @@ Const CompatibleNumber$ = "1.3.12.7.1"
 
 ;Mod version
 Const ModVersionNumber$ = "0.0.5"
-Const ModBuildNumber$ = "dev.31"
+Const ModBuildNumber$ = "dev.32"
 
 InitErrorMsgs(11, True)
 SetErrorMsg(0, "An error occured in SCP - Containment Breach v" + VersionNumber + " - Mod v" + ModVersionNumber + " - " + ModBuildNumber)
@@ -6521,7 +6521,45 @@ Function DrawGUI()
 					SelectedItem = Null
 					;[End Block]
 				Default
-					If SelectedItem\itemtemplate\group = "paper" Lor SelectedItem\itemtemplate\name = "ticket" Then
+					If SelectedItem\itemtemplate\group = "book" Then
+						;[Block]
+						If SelectedItem\bookImgCount = 0 Then SelectedItem\bookImgCount = CountBookImages(SelectedItem)
+						
+						If SelectedItem\bookImgCount = 0 Then
+							SelectedItem = Null
+						Else
+						
+							If SelectedItem\bookPages <= 0 Then SelectedItem\bookPages = SelectedItem\bookImgCount
+							If SelectedItem\bookImg = 0 Then BookShowPage(SelectedItem)
+							
+							If SelectedItem\bookImg = 0 Then
+								SelectedItem = Null
+							Else
+								If MouseHit1 And (Not IsAnyMenuOpen()) Then
+									MouseHit1 = False
+									PlayPickSound(SelectedItem)
+									SelectedItem\bookPage = SelectedItem\bookPage + 1
+									
+									If SelectedItem\bookPage >= SelectedItem\bookPages Lor ((Not SelectedItem\itemtemplate\bookRandom) And SelectedItem\bookPage >= SelectedItem\bookImgCount) Then
+										BookFreePage(SelectedItem)
+										SelectedItem = Null
+										DoubleClick = 0
+										MouseDown1 = 0
+										LastMouseHit1 = 0
+									Else
+										BookShowPage(SelectedItem)
+									EndIf
+								EndIf
+								
+								If SelectedItem <> Null Then
+									If SelectedItem\bookImg <> 0 Then
+										DrawImage(SelectedItem\bookImg, GraphicWidth / 2 - ImageWidth(SelectedItem\bookImg) / 2, GraphicHeight / 2 - ImageHeight(SelectedItem\bookImg) / 2)
+									EndIf
+								EndIf
+							EndIf
+						EndIf
+						;[End Block]
+					ElseIf SelectedItem\itemtemplate\group = "paper" Lor SelectedItem\itemtemplate\name = "ticket" Then
 						;[Block]
 						If SelectedItem\itemtemplate\img = 0 Then
 							SelectedItem\itemtemplate\img = LoadImage_Strict(SelectedItem\itemtemplate\imgpath, MenuScale)
@@ -6592,12 +6630,13 @@ Function DrawGUI()
 							EndIf
 						Next
 					EndIf
-				EndIf			
+				EndIf
 			EndIf
 			
-			If MouseHit2 Then
+			If MouseHit2 And SelectedItem <> Null Then
 				IN$ = SelectedItem\itemtemplate\name
 				Local G$ = SelectedItem\itemtemplate\group
+				
 				If IN$ = "scp1025" Then
 					If SelectedItem\itemtemplate\img<>0 Then FreeImage(SelectedItem\itemtemplate\img)
 					SelectedItem\itemtemplate\img=0
@@ -6618,12 +6657,14 @@ Function DrawGUI()
 					;If (Not Wearing1499)
 					;	DropItem(SelectedItem,False)
 					;EndIf
+				ElseIf G$ = "book" Then
+					BookFreePage(SelectedItem)
 				EndIf
 				
 				PlayPickSound(SelectedItem)
 				SelectedItem = Null
 			EndIf
-		End If		
+		End If
 	EndIf
 	
 	If SelectedItem = Null Then
@@ -6638,6 +6679,7 @@ Function DrawGUI()
 	
 	For it.Items = Each Items
 		If it<>SelectedItem
+			If it\bookImg <> 0 Then BookFreePage(it)
 			Select it\itemtemplate\name
 				Case "firstaid","finefirstaid","firstaid2","vest","finevest","hazmatsuit","hazmatsuit2","hazmatsuit3","scp1499","super1499"
 					it\state = 0

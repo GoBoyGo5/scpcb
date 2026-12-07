@@ -31,6 +31,12 @@ Type ItemTemplates
 	Field tex%, texpath$
 
 	Field bodyregion.BodyRegions
+	
+	Field bookPath$
+	Field bookPages%
+	Field bookRandom%
+	Field bookScanned%
+	Field bookFileCount%
 End Type 
 
 Function CreateItemTemplate.ItemTemplates(name$, group$, displayname$, objpath$, invimgpath$, imgpath$, scale#, texturepath$ = "",invimgpath2$="",Anim%=0, texflags%=9)
@@ -129,6 +135,7 @@ Function InitItemTemplatesFromFile(file$)
 	Local model$, textureoverride$, textureflags%, anim%
 	Local invicon$, invicon2$
 	Local document$
+	Local bookPath$, bookPages%, bookRandom%
 	Local sound%, customSoundPath$
 	Local scale#
 	Local hasCustomColor%, r%, g%, b%
@@ -148,6 +155,9 @@ Function InitItemTemplatesFromFile(file$)
 					itt\sound = sound
 					itt\customSoundPath = customSoundPath
 					itt\bodyregion = bodyregion
+					itt\bookPath = bookPath
+					itt\bookPages = bookPages
+					itt\bookRandom = bookRandom
 				EndIf
 
 				name = Trim(Mid(l, 2, Len(l) - 2))
@@ -168,6 +178,9 @@ Function InitItemTemplatesFromFile(file$)
 				scale = 1.0
 				hasCustomColor = False
 				bodyregion = Null
+				bookPath = ""
+				bookPages = 0
+				bookRandom = False
 			Else
 				If splitterPos = 0 Then Continue
 				Local key$ = Trim(Left(l, splitterPos - 1))
@@ -216,6 +229,12 @@ Function InitItemTemplatesFromFile(file$)
 						b = Int(Piece(value,3,","))
 					Case "body region"
 						bodyregion = FindBodyRegion(value)
+					Case "book path"
+						bookPath = value
+					Case "pages"
+						bookPages = Int(value)
+					Case "random pages"
+						bookRandom = ParseINIInt(value)
 					Default
 						RuntimeErrorExt("Unknown key "+Chr(34)+key+Chr(34)+" in item "+Chr(34)+name+Chr(34)+".")
 				End Select
@@ -232,6 +251,10 @@ Function InitItemTemplatesFromFile(file$)
 		itt\sound = sound
 		itt\customSoundPath = customSoundPath
 		itt\bodyregion = bodyregion
+		itt\bookPath = bookPath
+		itt\bookPages = bookPages
+		itt\bookRandom = bookRandom
+
 	EndIf
 
 End Function
@@ -307,7 +330,144 @@ Type Items
 	Field ID%
 
 	Field drinkName$
-End Type 
+	
+	Field bookPages%
+	Field bookPage%
+	Field bookImgCount%
+	Field bookCurrentImg%
+	Field bookImg%
+End Type
+
+; --- Book helpers
+
+Type BookFile
+	Field tmpl.ItemTemplates
+	Field key$
+	Field path$
+End Type
+
+Function BookFolder$(t.ItemTemplates)
+	Local p$ = t\bookPath
+	If p <> "" And Right(p, 1) <> "\" Then p = p + "\"
+	Return p
+End Function
+
+Function ScanBookDir(t.ItemTemplates, dirPath$)
+	If FileType(Left(dirPath, Len(dirPath) - 1)) <> 2 Then Return
+	Local d% = ReadDir(dirPath)
+	If d = 0 Then Return
+	
+	Local f$ = NextFile(d)
+	Local ext$, key$, k%
+	Local bf.BookFile
+	While f <> ""
+		If FileType(dirPath + f) = 1 Then
+			ext = File_GetExtension(f)
+			
+			For k = 0 To ImageExtensionCount - 1
+				If Lower(ext) = ImageExtensions[k] Then Exit
+			Next
+			
+			If k < ImageExtensionCount Then
+				key = Lower(Left(f, Len(f) - Len(ext) - 1))
+				
+				For bf = Each BookFile
+					If bf\tmpl = t And bf\key = key Then Exit
+				Next
+				
+				If bf = Null Then
+					bf = New BookFile
+					bf\tmpl = t
+					bf\key = key
+					bf\path = BookFolder(t) + f
+					t\bookFileCount = t\bookFileCount + 1
+				EndIf
+			EndIf
+		EndIf
+		f = NextFile(d)
+	Wend
+	CloseDir(d)
+End Function
+
+Function FindBookPageFile$(t.ItemTemplates, n%)
+	Local base$ = BookFolder(t) + n + "."
+	Local k%, file$
+	For k = 0 To ImageExtensionCount - 1
+		file = base + ImageExtensions[k]
+		For m.ActiveMods = Each ActiveMods
+			If FileType(m\Path + file) = 1 Then Return file
+		Next
+		If FileType(file) = 1 Then Return file
+	Next
+	Return ""
+End Function
+
+Function CountBookImages%(i.Items)
+	Local t.ItemTemplates = i\itemtemplate
+	If t\bookRandom Then
+		If Not t\bookScanned Then
+			t\bookScanned = True
+			t\bookFileCount = 0
+			
+			Local folder$ = BookFolder(t)
+			If folder <> "" Then
+				For m.ActiveMods = Each ActiveMods
+					ScanBookDir(t, m\Path + folder)
+				Next
+				ScanBookDir(t, folder)
+			EndIf
+		EndIf
+		Return t\bookFileCount
+	EndIf
+	
+	Local n% = 0
+	While FindBookPageFile(t, n) <> ""
+		n = n + 1
+	Wend
+	Return n
+End Function
+
+Function BookShowPage(i.Items)
+	If i\bookImg <> 0 Then FreeImage(i\bookImg) : i\bookImg = 0
+	If i\bookImgCount <= 0 Then Return
+	
+	Local t.ItemTemplates = i\itemtemplate
+	Local pick%, file$
+	If t\bookRandom Then
+		pick = Rand(0, i\bookImgCount - 1)
+		If i\bookImgCount > 1 Then
+			While pick = i\bookCurrentImg
+				pick = Rand(0, i\bookImgCount - 1)
+			Wend
+		EndIf
+		
+		Local n% = 0
+		For bf.BookFile = Each BookFile
+			If bf\tmpl = t Then
+				If n = pick Then
+					file = bf\path
+					Exit
+				EndIf
+				n = n + 1
+			EndIf
+		Next
+	Else
+		pick = i\bookPage
+		file = FindBookPageFile(t, pick)
+	EndIf
+	If file = "" Then Return
+	
+	i\bookCurrentImg = pick
+	i\bookImg = LoadImage_Strict(file, MenuScale)
+End Function
+
+Function BookFreePage(i.Items)
+	If i\bookImg <> 0 Then FreeImage(i\bookImg) : i\bookImg = 0
+	i\bookCurrentImg = -1
+	i\bookPage = 0
+End Function
+
+; ---
 
 Function CreateItem.Items(name$, x#, y#, z#)
 	CatchErrors("Uncaught (CreateItem)")
@@ -354,6 +514,11 @@ Function CreateItem.Items(name$, x#, y#, z#)
 		SetAnimTime i\model, i\state + 1
 	ElseIf name = "snavulti" Lor name = "fineradio" Lor name = "veryfineradio" Then
 		i\state = 101
+	EndIf
+	
+	If i\itemtemplate\group = "book" Then
+		i\bookCurrentImg = -1
+		i\bookPages = i\itemtemplate\bookPages
 	EndIf
 	
 	i\ID=LastItemID+1
