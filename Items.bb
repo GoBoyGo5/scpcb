@@ -1,9 +1,15 @@
 Global BurntNote%
 
-Const MaxItemAmount% = 10
 Global ItemAmount%
-Dim Inventory.Items(MaxItemAmount + 1)
-Global InvSelect%, SelectedItem.Items
+Global PlayerInventory.Inventories = New Inventories
+PlayerInventory\Size = 10
+Function Inventory.Items(n%)
+	Return PlayerInventory\Items[n]
+End Function
+Function SetInventory(n%, it.Items)
+	PlayerInventory\Items[n] = it
+End Function
+Global SelectedItem.Items
 
 Global ClosestItem.Items
 

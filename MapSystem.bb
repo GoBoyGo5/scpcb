@@ -3,67 +3,62 @@ Type Materials
 	Field Diff
 	Field Bump
 	
-	Field StepSound%
+	Field StepSound.Footsteps
 End Type
 
 Const MATERIALS_DATA_PATH$ = "Data\materials.ini"
 
-Function InitMaterials()
-	Local hasOverride%
-	For m.ActiveMods = Each ActiveMods
-		Local modMatPath$ = m\Path + MATERIALS_DATA_PATH
-		If FileType(modMatPath) = 1 Then
-			LoadMaterials(modMatPath)
-			If FileType(modMatPath + ".OVERRIDE") = 1 Then
-				hasOverride = True
-				Exit
-			EndIf
-		EndIf
-	Next
-	If Not hasOverride Then LoadMaterials(MATERIALS_DATA_PATH)
-End Function
+Function InitMaterials(file$)
+	CatchErrors("Uncaught (InitMaterials)")
 
-Function LoadMaterials(file$)
-	CatchErrors("Uncaught (LoadMaterials)")
-	;If Not BumpEnabled Then Return
-	
-	Local TemporaryString$
 	Local mat.Materials = Null
-	Local StrTemp$ = ""
 	
-	Local f = OpenFile(file)
-	
-	While Not Eof(f)
-		TemporaryString = Trim(ReadLine(f))
-		If Left(TemporaryString,1) = "[" Then
-			TemporaryString = Mid(TemporaryString, 2, Len(TemporaryString) - 2)
-			
-			mat.Materials = New Materials
-			
-			mat\name = Lower(TemporaryString)
-			
-			If BumpEnabled Then
-				StrTemp = GetINIString(file, TemporaryString, "bump")
-				If StrTemp <> "" Then 
-					mat\Bump =  LoadTexture_Strict(StrTemp)
-					
-					TextureBlend mat\Bump, 6
-					TextureBumpEnvMat mat\Bump,0,0,-0.012
-					TextureBumpEnvMat mat\Bump,0,1,-0.012
-					TextureBumpEnvMat mat\Bump,1,0,0.012
-					TextureBumpEnvMat mat\Bump,1,1,0.012
-					TextureBumpEnvOffset mat\Bump,0.5
-					TextureBumpEnvScale mat\Bump,1.0				
+	Local parse.ParsingStates = ParseIniBegin(file, False)
+	While ParseIniMove(parse)
+		Select parse\State
+			Case PARSE_SECTION
+				parse\Section = Lower(parse\Section)
+				mat = Null
+				If GetCache(parse\Section) = Null Then
+					mat = New Materials
+					mat\name = parse\Section
 				EndIf
-			EndIf
 			
-			mat\StepSound = (GetINIInt(file, TemporaryString, "stepsound")+1)
-		EndIf
+			Case PARSE_KEY_VALUE
+				If mat = Null Then Continue
+				Select Lower(parse\Key)
+					Case "bump"
+						If BumpEnabled Then
+							mat\Bump = LoadTexture_Strict(parse\Value)
+							TextureBlend mat\Bump, 6
+							TextureBumpEnvMat mat\Bump,0,0,-0.012
+							TextureBumpEnvMat mat\Bump,0,1,-0.012
+							TextureBumpEnvMat mat\Bump,1,0,0.012
+							TextureBumpEnvMat mat\Bump,1,1,0.012
+							TextureBumpEnvOffset mat\Bump,0.5
+							TextureBumpEnvScale mat\Bump,1.0
+						EndIf
+
+					Case "stepsound"
+						Local stepSound$ = parse\Value
+						; Legacy ini files
+						Select stepSound
+							Case "1" stepSound = "metal"
+							Case "2" stepSound = "mtf"
+							Case "3" stepSound = "scp049"
+							Case "4" stepSound = "scp"
+							Case "5" stepSound = "wood"
+						End Select
+						If stepSound <> "" And stepSound <> "0" Then
+							mat\StepSound = FindFootsteps(stepSound)
+							If mat\StepSound = Null Then RuntimeErrorExt("Unknown footsteps "+Chr(34)+stepSound+Chr(34)+" in material "+Chr(34)+mat\name+Chr(34)+".")
+						EndIf
+				End Select
+		End Select
 	Wend
+	ParseIniEnd(parse)
 	
-	CloseFile f
-	
-	CatchErrors("LoadMaterials")
+	CatchErrors("InitMaterials")
 End Function
 
 ;RMESH STUFF;;;;
@@ -1584,7 +1579,7 @@ Function CreateRoomTemplate.RoomTemplates(name$)
 	
 	rt\SetRoom = -1
 
-	rt\Name = Lower(name)
+	rt\Name = name
 
 	rt\R = 255 : rt\G = 255 : rt\B = 255
 	
@@ -1594,67 +1589,90 @@ Function CreateRoomTemplate.RoomTemplates(name$)
 	Return rt
 End Function
 
-Function LoadRoomTemplates(file$)
-	CatchErrors("Uncaught (LoadRoomTemplates)")
-	Local TemporaryString$, i%
+Const ROOMS_DATA_PATH$ = "Data\rooms.ini"
+
+Function FreeRoomTemplates()
+	Delete Each RoomTemplates
+	RoomTempID = 0
+
+	For i = 0 To 20
+		FreeSound_Strict(RoomAmbience[i])
+		RoomAmbience[i] = 0
+	Next
+End Function
+
+Function InitRoomTemplates(file$)
+	CatchErrors("Uncaught (InitRoomTemplates)")
+
 	Local rt.RoomTemplates = Null
-	Local StrTemp$ = ""
 	
-	Local f = OpenFile(file)
-	
-	While Not Eof(f)
-		Local l$ = Trim(ReadLine(f))
-		If Left(l,1) = "[" Then
-			l = Mid(l, 2, Len(l) - 2)
+	; We load the vanilla templates first, so that they will also be placed within the map first (to be potentially overriden with mod rooms).
+	Local parse.ParsingStates = ParseIniBegin(file, False, PARSE_MODS_TRAVERSE_REVERSE)
+	While ParseIniMove(parse)
+		Select parse\State
+			Case PARSE_SECTION
+				parse\Section = Lower(parse\Section)
+				rt = Null
+				For rtt.RoomTemplates = Each RoomTemplates
+					If rtt\Name = parse\Section Then rt = rtt : Exit
+				Next
 
-			rt = Null
-			For rtt.RoomTemplates = Each RoomTemplates
-				If rtt\Name = l Then rt = rtt : Exit
-			Next
+			If rt = Null Then rt = CreateRoomTemplate(parse\Section)
 
-			If rt = Null Then rt = CreateRoomTemplate(l)
-		Else If l <> "" And Instr(l, "#") <> 1 And Instr(l, ";") <> 1 Then
-			Local splitterPos% = Instr(l, "=")
-			If splitterPos = 0 Then Continue
-			Local key$ = Lower(Trim(Left(l, splitterPos - 1)))
-			Local value$ = Trim(Right(l, Len(l) - splitterPos))
-			Select key
-				Case "mesh path", "meshpath" rt\objPath = value
-				Case "shape"
-					Select Lower(value)
-						Case "room1", "1" rt\Shape = ROOM1
-						Case "room2", "2" rt\Shape = ROOM2
-						Case "room2c", "2c" rt\Shape = ROOM2C
-						Case "room3", "3" rt\Shape = ROOM3
-						Case "room4", "4" rt\Shape = ROOM4
-					End Select
-				Case "zone1", "zone2", "zone3" rt\zone[Int(Right(key, 1))-1] = Int(value)
-				Case "commonness" rt\Commonness = Max(Min(Int(value), 100), 0)
-				Case "large" rt\Large = ParseINIInt(value)
-				Case "set room", "setroom" rt\SetRoom = Float(value)
-				Case "set room priority", "setroompriority" rt\SetRoomPriority = Int(value)
-				Case "disable decals", "disabledecals" rt\DisableDecals = ParseINIInt(value)
-				Case "use volume lighting", "usevolumelighting" rt\UseLightCones = ParseINIInt(value)
-				Case "disable overlap check", "disableoverlapcheck" rt\DisableOverlapCheck = ParseINIInt(value)
-				Case "r" rt\R = Int(value)
-				Case "g" rt\G = Int(value)
-				Case "b" rt\B = Int(value)
-			End Select
-		EndIf
+			Case PARSE_KEY_VALUE
+				parse\Key = Lower(parse\Key)
+				If parse\Section = "room ambience" Then
+					If Left(parse\Key, 8) <> "ambience" Then Continue
+					Local idx% = Int(Mid(parse\Key, 9))
+					FreeSound_Strict(RoomAmbience[idx])
+					RoomAmbience[idx] = 0
+					If parse\Value <> "" Then RoomAmbience[idx] = LoadSound_Strict(parse\Value)
+					Continue
+				EndIf
+				Select parse\Key
+					Case "mesh path", "meshpath" rt\objPath = parse\Value
+					Case "shape"
+						Select Lower(parse\Value)
+							Case "room1", "1" rt\Shape = ROOM1
+							Case "room2", "2" rt\Shape = ROOM2
+							Case "room2c", "2c" rt\Shape = ROOM2C
+							Case "room3", "3" rt\Shape = ROOM3
+							Case "room4", "4" rt\Shape = ROOM4
+						End Select
+					Case "zone1", "zone2", "zone3" rt\zone[Int(Right(parse\Key, 1))-1] = Int(parse\Value)
+					Case "commonness" rt\Commonness = Max(Min(Int(parse\Value), 100), 0)
+					Case "large" rt\Large = ParseINIInt(parse\Value)
+					Case "set room", "setroom" rt\SetRoom = Float(parse\Value)
+					Case "set room priority", "setroompriority" rt\SetRoomPriority = Int(parse\Value)
+					Case "disable decals", "disabledecals" rt\DisableDecals = ParseINIInt(parse\Value)
+					Case "use volume lighting", "usevolumelighting" rt\UseLightCones = ParseINIInt(parse\Value)
+					Case "disable overlap check", "disableoverlapcheck" rt\DisableOverlapCheck = ParseINIInt(parse\Value)
+					Case "r" rt\R = Int(parse\Value)
+					Case "g" rt\G = Int(parse\Value)
+					Case "b" rt\B = Int(parse\Value)
+				End Select
+		End Select
 	Wend
-	
-	i = 1
+	ParseIniEnd(parse)
+
+	Local sorted%
 	Repeat
-		StrTemp = GetINIString(file, "room ambience", "ambience"+i)
-		If StrTemp = "" Then Exit
-		
-		RoomAmbience[i]=LoadSound_Strict(StrTemp)
-		i=i+1
-	Forever
-	
-	CloseFile f
-	
-	CatchErrors("LoadRoomTemplates")
+		Sorted = True
+		For rt.RoomTemplates = Each RoomTemplates
+			rtt = After rt
+			While rtt <> Null And rtt\SetRoomPriority > rt\SetRoomPriority
+			sorted = False
+				Insert rtt Before rt
+				rtt = After rt
+			Wend
+		Next
+	Until sorted
+
+	For rt.RoomTemplates = Each RoomTemplates
+		DebugLog(rt\Name + "  " + rt\SetRoomPriority + " " + rt\SetRoom)
+	Next
+
+	CatchErrors("InitRoomTemplates")
 End Function
 
 
@@ -1672,51 +1690,6 @@ Function LoadRoomMesh(rt.RoomTemplates)
 	
 End Function
 
-
-Const ROOMS_DATA_PATH$ = "Data\rooms.ini"
-
-Function InitRoomTemplates()
-	Delete Each RoomTemplates
-
-	Local modRooms$
-	Local hasOverride%
-	Local lowest.ActiveMods = Last ActiveMods
-	For m.ActiveMods = Each ActiveMods
-		modRooms$ = m\Path + ROOMS_DATA_PATH
-		If FileType(m\Path + ROOMS_DATA_PATH) = 1 And FileType(m\Path + ROOMS_DATA_PATH + ".OVERRIDE") = 1 Then
-			hasOverride = True
-			lowest = m
-			Exit
-		EndIf
-	Next
-	; We load the vanilla templates first, so that they will also be placed within the map first (to be potentially overriden with mod rooms).
-	If Not hasOverride Then LoadRoomTemplates(ROOMS_DATA_PATH)
-	While lowest<>Null
-		modRooms$ = lowest\Path + ROOMS_DATA_PATH
-		If FileType(modRooms) = 1 Then
-			LoadRoomTemplates(modRooms)
-		EndIf
-		lowest = Before lowest
-	Wend
-
-	Local sorted%
-	Repeat
-		Sorted = True
-		For rt.RoomTemplates = Each RoomTemplates
-			Local rtt.RoomTemplates = After rt
-			While rtt <> Null And rtt\SetRoomPriority > rt\SetRoomPriority
-			sorted = False
-				Insert rtt Before rt
-				rtt = After rt
-			Wend
-		Next
-	Until sorted
-
-	For rt.RoomTemplates = Each RoomTemplates
-		DebugLog(rt\Name + "  " + rt\SetRoomPriority + " " + rt\SetRoom)
-	Next
-
-End Function
 
 Const MapOptions$ = "Data\map.ini"
 Const RoomScale# = 8.0 / 2048.0
@@ -5540,6 +5513,14 @@ Function FillRoom(r.Rooms)
 				it = CreateItem("scp330", r\x + 1.3, r\y + 0.56, r\z - 2.75)
 				RotateEntity(it\collider, 0, -100, 0)
 				EntityParent(it\collider, r\obj)
+			ElseIf IsChristmas Then
+				it = CreateItem("doc2536", r\x + 1.25, r\y + 0.56, r\z - 2.85)
+				RotateEntity(it\collider, 0, 280, 0)
+				EntityParent(it\collider, r\obj)
+
+				it = CreateItem("eyedrops", r\x + 1.2, r\y + 0.56, r\z - 2.6)
+				RotateEntity(it\collider, 0, 155, 0)
+				EntityParent(it\collider, r\obj)
 			EndIf
 		Case "halloweenfields"
 			Local hmap% = LoadTexture_Strict("GFX\map\halloween\fields.png", hmapFlags)
@@ -5808,13 +5789,9 @@ Function UpdateRooms()
 	
 	Local x#,z#,hide%=True
 	
-	;The reason why it is like this:
-	;	When the map gets spawned by a seed, it starts from LCZ to HCZ to EZ (bottom to top)
-	;	A map loaded by the map creator starts from EZ to HCZ to LCZ (top to bottom) and that's why this little code thing with the (SelectedMap="") needs to be there
-	;	- ENDSHN
-	If (EntityZ(Collider)/8.0)<I_Zone\Transition[1]-(SelectedMap=-1) Then
+	If (EntityZ(Collider)/8.0)<I_Zone\Transition[1]-1 Then
 		PlayerZone=2
-	ElseIf (EntityZ(Collider)/8.0)>=I_Zone\Transition[1]-(SelectedMap=-1) And (EntityZ(Collider)/8.0)<I_Zone\Transition[0]-(SelectedMap=-1) Then
+	ElseIf (EntityZ(Collider)/8.0)>=I_Zone\Transition[1]-1 And (EntityZ(Collider)/8.0)<I_Zone\Transition[0]-1 Then
 		PlayerZone=1
 	Else
 		PlayerZone=0

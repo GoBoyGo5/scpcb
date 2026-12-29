@@ -72,6 +72,7 @@ Function ExecuteConsoleCommand(cmd$, quiet% = False)
                     CreateConsoleMsg("- enable [npc type]")
                     CreateConsoleMsg("- disable [npc type]")
                     CreateConsoleMsg("- reset096")
+                    CreateConsoleMsg("- reset2536")
                     CreateConsoleMsg("- halloween")
                     CreateConsoleMsg("- scp-420-j")
                     CreateConsoleMsg("******************************")
@@ -486,6 +487,26 @@ Function ExecuteConsoleCommand(cmd$, quiet% = False)
             Else
                 CreateConsoleMsg("Drink not found.", 255, 150, 0)
             EndIf
+        Case "clearinv"
+            For i% = 0 To PlayerInventory\Size - 1
+                If Inventory(i) <> Null Then
+                    RemoveItem(Inventory(i))
+                EndIf
+            Next
+            CreateConsoleMsg("Cleared inventory.")
+        Case "setinvsize"
+            Local newSize% = Int(Right(cmd, Len(cmd) - Instr(cmd, " ")))
+            If newSize > MAX_INVENTORY_SLOTS Then
+                CreateConsoleMsg("Inventory size cannot exceed " + Str(MAX_INVENTORY_SLOTS), 255, 150, 0)
+                Return
+            EndIf
+            For i% = PlayerInventory\Size - 1 To newSize Step -1
+                If Inventory(i) <> Null Then
+                    RemoveItem(Inventory(i))
+                EndIf
+            Next
+            PlayerInventory\Size = newSize
+            CreateConsoleMsg("Set inventory size to " + Str(newSize) + ".")
         Case "wireframe"
             ;[Block]
             StrTemp$ = Lower(Right(cmd, Len(cmd) - Instr(cmd, " ")))
@@ -566,6 +587,28 @@ Function ExecuteConsoleCommand(cmd$, quiet% = False)
                     EndIf
                     If n\SoundChn2<>0
                         StopStream_Strict(n\SoundChn2) : n\SoundChn2=0 : n\SoundChn2_isStream = False
+                    EndIf
+                    Exit
+                EndIf
+            Next
+            ;[End Block]
+        Case "reset2536"
+            ;[Block]
+            For n.NPCs = Each NPCs
+                If n\NPCtype = NPCtype2536 Then
+                    n\State = -1
+                    If n\SoundChn<>0
+                        StopChannel n\SoundChn : n\SoundChn=0
+                        FreeSound_Strict n\Sound : n\Sound=0
+                    EndIf
+                    If n\ManipulationType <> 0 Then
+                        For it.Items = Each Items
+                            If GetParent(it\collider) = n\ManipulationType Then
+                                RemoveItem(it)
+                                Exit
+                            EndIf
+                        Next
+                        n\ManipulationType = 0
                     EndIf
                     Exit
                 EndIf
@@ -663,6 +706,7 @@ Function ExecuteConsoleCommand(cmd$, quiet% = False)
             ResetEntity Head
 
             KillTimer = 0
+            PrevKillTimer = 0
             KillAnim = 0
             ;[End Block]
         Case "noclip","fly"
